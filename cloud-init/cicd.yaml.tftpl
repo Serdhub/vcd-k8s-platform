@@ -1,0 +1,55 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+write_files:
+  - path: /opt/cicd/docker-compose.yml
+    permissions: "0644"
+    content: |
+      services:
+        gitlab:
+          image: gitlab/gitlab-ce:17.2.1-ce.0
+          restart: unless-stopped
+          hostname: gitlab.platform.local
+          environment:
+            GITLAB_OMNIBUS_CONFIG: |
+              external_url 'https://gitlab.platform.local'
+              nginx['redirect_http_to_https'] = true
+              letsencrypt['enable'] = false
+              gitlab_rails['gitlab_shell_ssh_port'] = 2222
+              gitlab_rails['initial_root_password'] = '${gitlab_password}'
+          ports:
+            - "443:443"
+            - "80:80"
+            - "2222:22"
+          volumes:
+            - gitlab-config:/etc/gitlab
+            - gitlab-logs:/var/log/gitlab
+            - gitlab-data:/var/opt/gitlab
+          shm_size: '256m'
+
+      volumes:
+        gitlab-config:
+        gitlab-logs:
+        gitlab-data:
+
+runcmd:
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - cd /opt/cicd && docker compose up -d

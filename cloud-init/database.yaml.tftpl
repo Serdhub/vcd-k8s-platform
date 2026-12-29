@@ -1,0 +1,50 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+write_files:
+  - path: /opt/database/docker-compose.yml
+    permissions: "0644"
+    content: |
+      services:
+        postgres:
+          image: postgres:16
+          restart: unless-stopped
+          environment:
+            POSTGRES_USER: platformadmin
+            POSTGRES_PASSWORD: ${db_password}
+            POSTGRES_DB: platform
+          volumes:
+            - pg-data:/var/lib/postgresql/data
+          ports:
+            - "5432:5432"
+          command:
+            - postgres
+            - -c
+            - max_connections=300
+            - -c
+            - shared_buffers=2GB
+
+      volumes:
+        pg-data:
+
+runcmd:
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - cd /opt/database && docker compose up -d

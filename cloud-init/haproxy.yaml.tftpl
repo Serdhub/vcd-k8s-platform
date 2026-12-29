@@ -1,0 +1,69 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - haproxy
+
+write_files:
+  - path: /etc/haproxy/haproxy.cfg
+    permissions: "0644"
+    content: |
+      global
+          log /dev/log local0
+          maxconn 20000
+          daemon
+
+      defaults
+          log     global
+          mode    http
+          option  httplog
+          option  dontlognull
+          timeout connect 5s
+          timeout client  50s
+          timeout server  50s
+
+      frontend http-in
+          bind *:80
+          default_backend k8s_http
+
+      frontend https-in
+          bind *:443
+          mode tcp
+          default_backend k8s_https
+
+      # Bilanciamento sui NodePort (30080/30443) dei due cluster
+      backend k8s_http
+          balance roundrobin
+          # Cluster dev
+          ${dev_ingress_nodes}
+          # Cluster prod
+          ${prod_ingress_nodes}
+
+      backend k8s_https
+          mode tcp
+          balance roundrobin
+          # Cluster dev
+          ${dev_ingress_tls}
+          # Cluster prod
+          ${prod_ingress_tls}
+
+      listen stats
+          bind *:8404
+          stats enable
+          stats uri /stats
+          stats refresh 10s
+
+runcmd:
+  - haproxy -c -f /etc/haproxy/haproxy.cfg
+  - systemctl restart haproxy
+  - systemctl enable haproxy

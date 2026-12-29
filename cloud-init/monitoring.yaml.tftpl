@@ -1,0 +1,67 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+write_files:
+  - path: /opt/monitoring/docker-compose.yml
+    permissions: "0644"
+    content: |
+      services:
+        prometheus:
+          image: prom/prometheus:v2.53.0
+          restart: unless-stopped
+          volumes:
+            - /opt/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+            - prom-data:/prometheus
+          ports:
+            - "9090:9090"
+
+        grafana:
+          image: grafana/grafana:11.1.0
+          restart: unless-stopped
+          environment:
+            GF_SECURITY_ADMIN_USER: admin
+            GF_SECURITY_ADMIN_PASSWORD: ${grafana_password}
+          volumes:
+            - grafana-data:/var/lib/grafana
+          ports:
+            - "3000:3000"
+
+      volumes:
+        prom-data:
+        grafana-data:
+
+  - path: /opt/monitoring/prometheus.yml
+    permissions: "0644"
+    content: |
+      global:
+        scrape_interval: 30s
+
+      scrape_configs:
+        - job_name: prometheus
+          static_configs:
+            - targets: ["localhost:9090"]
+
+        # Aggiungere qui i job di scrape verso i nodi dei cluster
+        # (node-exporter) e verso HAProxy (stats :8404/metrics)
+
+runcmd:
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - cd /opt/monitoring && docker compose up -d

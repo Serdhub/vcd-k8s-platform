@@ -1,0 +1,29 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - curl
+  - jq
+  - vim
+  - htop
+
+runcmd:
+  # kubectl
+  - curl -fsSL "https://dl.k8s.io/release/stable.txt" -o /tmp/kver
+  - curl -fsSL -o /usr/local/bin/kubectl "https://dl.k8s.io/release/$(cat /tmp/kver)/bin/linux/amd64/kubectl"
+  - chmod +x /usr/local/bin/kubectl
+  # helm
+  - curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+  # hardening SSH: solo autenticazione a chiave
+  - sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+  - systemctl restart ssh || systemctl restart sshd

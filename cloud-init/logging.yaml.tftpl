@@ -1,0 +1,62 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+
+users:
+  - name: sysadmin
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+      - ${ssh_public_key}
+
+ssh_pwauth: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+write_files:
+  - path: /opt/logging/docker-compose.yml
+    permissions: "0644"
+    content: |
+      services:
+        opensearch:
+          image: opensearchproject/opensearch:2.13.0
+          restart: unless-stopped
+          environment:
+            discovery.type: single-node
+            DISABLE_SECURITY_PLUGIN: "true"
+            OPENSEARCH_JAVA_OPTS: -Xms4g -Xmx4g
+            bootstrap.memory_lock: "true"
+          ulimits:
+            memlock:
+              soft: -1
+              hard: -1
+          volumes:
+            - os-data:/usr/share/opensearch/data
+          ports:
+            - "9200:9200"
+
+        opensearch-dashboards:
+          image: opensearchproject/opensearch-dashboards:2.13.0
+          restart: unless-stopped
+          environment:
+            OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+            DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+          ports:
+            - "5601:5601"
+          depends_on:
+            - opensearch
+
+      volumes:
+        os-data:
+
+runcmd:
+  - sysctl -w vm.max_map_count=262144
+  - echo "vm.max_map_count=262144" > /etc/sysctl.d/99-opensearch.conf
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+  - cd /opt/logging && docker compose up -d
