@@ -56,8 +56,8 @@ write_files:
           static_configs:
             - targets: ["localhost:9090"]
 
-        # Aggiungere qui i job di scrape verso i nodi dei cluster
-        # (node-exporter) e verso HAProxy (stats :8404/metrics)
+        # Add scrape jobs here for the cluster nodes (node-exporter)
+        # and for HAProxy (stats :8404/metrics)
 
 runcmd:
   - install -m 0755 -d /etc/apt/keyrings

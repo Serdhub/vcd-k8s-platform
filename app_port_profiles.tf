@@ -1,7 +1,7 @@
 # =====================================================================
 # Application Port Profiles
-#  - Data sources dei profili di sistema (SYSTEM scope)
-#  - Profili custom del tenant per Postgres, NodePort e UI operative
+#  - Data sources for system profiles (SYSTEM scope)
+#  - Custom tenant profiles for Postgres, NodePorts, K8s API and ops UI
 # =====================================================================
 data "vcd_nsxt_app_port_profile" "ssh" {
   scope = "SYSTEM"
@@ -40,7 +40,7 @@ resource "vcd_nsxt_app_port_profile" "pg_admin" {
   }
 }
 
-# NodePort Kubernetes 30000-32767
+# Kubernetes NodePorts 30000-32767
 resource "vcd_nsxt_app_port_profile" "nodeports" {
   org             = data.vcd_org_vdc.vdc.org
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id
@@ -52,7 +52,7 @@ resource "vcd_nsxt_app_port_profile" "nodeports" {
   }
 }
 
-# API server Kubernetes 6443
+# Kubernetes API server 6443
 resource "vcd_nsxt_app_port_profile" "k8s_api" {
   org             = data.vcd_org_vdc.vdc.org
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id
@@ -64,7 +64,7 @@ resource "vcd_nsxt_app_port_profile" "k8s_api" {
   }
 }
 
-# UI operative: Grafana 3000 e Kibana 5601
+# Ops UIs: Grafana 3000 and Kibana 5601
 resource "vcd_nsxt_app_port_profile" "ops_ui" {
   org             = data.vcd_org_vdc.vdc.org
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id

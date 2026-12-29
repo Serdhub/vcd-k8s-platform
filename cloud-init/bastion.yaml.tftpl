@@ -24,6 +24,6 @@ runcmd:
   - chmod +x /usr/local/bin/kubectl
   # helm
   - curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
-  # hardening SSH: solo autenticazione a chiave
+  # SSH hardening: key-based authentication only
   - sed -i 's/^#\?PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
   - systemctl restart ssh || systemctl restart sshd

@@ -1,7 +1,7 @@
 # =====================================================================
-# vApp "platform-services" e VM di servizio:
+# "platform-services" vApp and service VMs:
 # bastion, haproxy, monitoring, database (PostgreSQL), logging
-# (OpenSearch) e CI/CD (GitLab CE)
+# (OpenSearch) and CI/CD (GitLab CE)
 # =====================================================================
 locals {
   service_user_data = {

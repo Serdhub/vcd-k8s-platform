@@ -1,9 +1,9 @@
-# Copiare in terraform.tfvars e compilare con i valori reali.
-# NON committare terraform.tfvars (vedi .gitignore).
+# Copy to terraform.tfvars and fill in the real values.
+# DO NOT commit terraform.tfvars (see .gitignore).
 
 vcd_url      = "https://vcd.example.com/api"
 vcd_user     = "tenant-admin"
-vcd_password = "CAMBIA-ME"
+vcd_password = "CHANGE-ME"
 
 org_name = "tenant_org"
 vdc_name = "tenant_vdc"
@@ -12,27 +12,27 @@ external_network_name = "provider-external-net"
 edge_gateway_name     = "tenant-edgegateway"
 edge_public_ip        = "203.0.113.10"
 
-admin_cidrs = ["203.0.113.0/24"] # IP ufficio/VPN degli admin
+admin_cidrs = ["203.0.113.0/24"] # Administrator office/VPN IPs
 
-# Catalogo TKG condiviso dal provider
+# TKG catalog shared by the provider
 tkg_catalog_org          = "solutions_org"
 tkg_catalog_name         = "tkgm_catalog"
 kubernetes_template_name = "ubuntu-2204-kube-v1.30.2+vmware.1-tkg.1-00b380629c7a9c10afaaa9df46ba2283"
 sizing_policy_name       = "TKG small"
 cse_version              = "4.2.3"
 
-# File del token API dell'utente con ruolo "Kubernetes Cluster Author"
-# (generato con la risorsa vcd_api_token o con la CLI vcd)
+# API token file of the user with the "Kubernetes Cluster Author" role
+# (generated with the vcd_api_token resource or the vcd CLI)
 api_token_file = "/secure/path/cse-api-token.json"
 
 ssh_public_key = "ssh-ed25519 AAAA... sysadmin@laptop"
 
-# VM di servizio
+# Service VMs
 vm_catalog_name  = "tenant_catalog"
 vm_template_name = "ubuntu-2404-cloudinit"
 
-# Credenziali applicative (usare un gestore di segreti in produzione)
-db_admin_password           = "CAMBIA-ME"
-grafana_admin_password      = "CAMBIA-ME"
-gitlab_root_password        = "CAMBIA-ME"
-opensearch_initial_password = "CAMBIA-ME"
+# Application credentials (use a secret manager in production)
+db_admin_password           = "CHANGE-ME"
+grafana_admin_password      = "CHANGE-ME"
+gitlab_root_password        = "CHANGE-ME"
+opensearch_initial_password = "CHANGE-ME"

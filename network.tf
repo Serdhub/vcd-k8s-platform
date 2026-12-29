@@ -1,5 +1,6 @@
 # =====================================================================
-# Data sources: VDC, rete esterna, edge gateway, cataloghi e policy CSE
+# Data sources: VDC, external network, edge gateway, CSE catalogs and
+# policies
 # =====================================================================
 data "vcd_org_vdc" "vdc" {
   org  = var.org_name
@@ -27,10 +28,6 @@ data "vcd_catalog_vapp_template" "k8s_ova" {
   name       = var.kubernetes_template_name
 }
 
-data "vcd_vm_sizing_policy" "default" {
-  name = var.sizing_policy_name
-}
-
 data "vcd_storage_profile" "sp" {
   org  = data.vcd_org_vdc.vdc.org
   vdc  = data.vcd_org_vdc.vdc.name
@@ -38,10 +35,10 @@ data "vcd_storage_profile" "sp" {
 }
 
 # =====================================================================
-# Routed Org VDC networks (NSX-T) agganciate all'edge gateway
+# Routed Org VDC networks (NSX-T) attached to the edge gateway
 #  - net-services : bastion, haproxy, monitoring, db, logging, CI/CD
-#  - net-k8s-dev  : cluster Kubernetes "dev"
-#  - net-k8s-prod : cluster Kubernetes "prod"
+#  - net-k8s-dev  : "dev" Kubernetes cluster
+#  - net-k8s-prod : "prod" Kubernetes cluster
 # =====================================================================
 resource "vcd_network_routed_v2" "services" {
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id
@@ -69,7 +66,7 @@ resource "vcd_network_routed_v2" "k8s" {
   }
 }
 
-# DHCP obbligatorio sulle reti dei cluster CSE (i nodi TKG la richiedono)
+# DHCP is mandatory on the CSE cluster networks (TKG nodes require it)
 resource "vcd_nsxt_network_dhcp" "k8s_dhcp" {
   for_each = var.clusters
 
@@ -87,12 +84,12 @@ resource "vcd_nsxt_network_dhcp" "k8s_dhcp" {
 }
 
 # =====================================================================
-# NSX-T IP Sets e Security Group usati nelle regole di firewall
+# NSX-T IP sets and security group used by the firewall rules
 # =====================================================================
 resource "vcd_nsxt_ip_set" "admin" {
-  org      = data.vcd_org_vdc.vdc.org
+  org          = data.vcd_org_vdc.vdc.org
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id
-  name     = "ipset-admin"
+  name         = "ipset-admin"
   ip_addresses = var.admin_cidrs
 }
 
@@ -112,7 +109,7 @@ resource "vcd_nsxt_ip_set" "k8s_nets" {
   ip_addresses   = [each.value.network_cidr]
 }
 
-# Gruppo di tutte le subnet interne: usato per la regola di egress
+# Group of all internal subnets: used for the egress rule
 resource "vcd_nsxt_security_group" "internal" {
   org             = data.vcd_org_vdc.vdc.org
   edge_gateway_id = data.vcd_nsxt_edgegateway.edge.id
@@ -123,5 +120,3 @@ resource "vcd_nsxt_security_group" "internal" {
     [for ips in vcd_nsxt_ip_set.k8s_nets : ips.id],
   )
 }
-
-# Gli Application Port Profile sono definiti in app_port_profiles.tf

@@ -41,20 +41,20 @@ write_files:
           mode tcp
           default_backend k8s_https
 
-      # Bilanciamento sui NodePort (30080/30443) dei due cluster
+      # Load balancing across the NodePorts (30080/30443) of both clusters
       backend k8s_http
           balance roundrobin
-          # Cluster dev
+          # dev cluster
           ${dev_ingress_nodes}
-          # Cluster prod
+          # prod cluster
           ${prod_ingress_nodes}
 
       backend k8s_https
           mode tcp
           balance roundrobin
-          # Cluster dev
+          # dev cluster
           ${dev_ingress_tls}
-          # Cluster prod
+          # prod cluster
           ${prod_ingress_tls}
 
       listen stats

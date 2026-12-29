@@ -1,124 +1,124 @@
 # =====================================================================
-# Credenziali e connessione al tenant VMware Cloud Director
+# VMware Cloud Director tenant connection credentials
 # =====================================================================
 variable "vcd_url" {
-  description = "URL API di VMware Cloud Director (es. https://vcd.example.com/api)"
+  description = "VMware Cloud Director API URL (e.g. https://vcd.example.com/api)"
   type        = string
 }
 
 variable "vcd_user" {
-  description = "Utente del tenant con ruolo Kubernetes Cluster Author (per CSE 4.2.x NON usare l'admin di sistema)"
+  description = "Tenant user with the Kubernetes Cluster Author role (for CSE 4.2.x do NOT use the system administrator)"
   type        = string
   default     = ""
 }
 
 variable "vcd_password" {
-  description = "Password dell'utente tenant"
+  description = "Password of the tenant user"
   type        = string
   default     = ""
   sensitive   = true
 }
 
 variable "vcd_api_token" {
-  description = "Token API alternativo a user/password (opzionale)"
+  description = "API token as an alternative to user/password (optional)"
   type        = string
   default     = ""
   sensitive   = true
 }
 
 variable "vcd_allow_unverified_ssl" {
-  description = "Accetta certificati TLS self-signed del VCD"
+  description = "Accept self-signed TLS certificates from VCD"
   type        = bool
   default     = false
 }
 
 variable "org_name" {
-  description = "Nome dell'organizzazione tenant"
+  description = "Name of the tenant organization"
   type        = string
 }
 
 variable "vdc_name" {
-  description = "Nome del Virtual Data Center (Org VDC)"
+  description = "Name of the Virtual Data Center (Org VDC)"
   type        = string
 }
 
 # =====================================================================
-# Infrastruttura di rete esistente
+# Existing network infrastructure
 # =====================================================================
 variable "external_network_name" {
-  description = "Nome della rete esterna NSX-T (provider) a cui agganciare l'edge gateway"
+  description = "Name of the NSX-T external (provider) network backing the edge gateway"
   type        = string
 }
 
 variable "edge_gateway_name" {
-  description = "Nome dell'edge gateway NSX-T esistente nel VDC"
+  description = "Name of the existing NSX-T edge gateway in the VDC"
   type        = string
 }
 
 variable "edge_public_ip" {
-  description = "IP pubblico (o IP di uplink) usato per SNAT e DNAT sull'edge gateway"
+  description = "Public (or uplink) IP used for SNAT and DNAT on the edge gateway"
   type        = string
 }
 
 variable "admin_cidrs" {
-  description = "CIDR di provenienza degli amministratori (ufficio/VPN) per l'accesso al bastion"
+  description = "Administrator source CIDRs (office/VPN) allowed to reach the bastion"
   type        = list(string)
   default     = ["203.0.113.0/24"]
 }
 
 # =====================================================================
-# Cataloghi, template e policy per i cluster CSE
+# Catalogs, templates and policies for the CSE clusters
 # =====================================================================
 variable "tkg_catalog_org" {
-  description = "Organizzazione che condivide il catalogo TKG (di solito la org 'solutions' del provider)"
+  description = "Organization sharing the TKG catalog (usually the provider's 'solutions' org)"
   type        = string
 }
 
 variable "tkg_catalog_name" {
-  description = "Nome del catalogo contenente le OVA TKGm"
+  description = "Name of the catalog containing the TKGm OVAs"
   type        = string
   default     = "tkgm_catalog"
 }
 
 variable "kubernetes_template_name" {
-  description = "Nome dell'OVA Kubernetes nel catalogo TKG"
+  description = "Name of the Kubernetes OVA in the TKG catalog"
   type        = string
   default     = "ubuntu-2204-kube-v1.30.2+vmware.1-tkg.1-00b380629c7a9c10afaaa9df46ba2283"
 }
 
 variable "sizing_policy_name" {
-  description = "VM Sizing Policy creata durante l'installazione di CSE (es. 'TKG small')"
+  description = "VM Sizing Policy created during CSE installation (e.g. 'TKG small')"
   type        = string
   default     = "TKG small"
 }
 
 variable "storage_profile_name" {
-  description = "Storage profile del VDC da usare per nodi e PV"
+  description = "VDC storage profile used for nodes and PVs"
   type        = string
   default     = "*"
 }
 
 variable "api_token_file" {
-  description = "Path locale del file di API token generato con 'vcd_api_token' / vcd CLI, appartenente all'utente con ruolo Kubernetes Cluster Author"
+  description = "Local path to the API token file generated with 'vcd_api_token' / vcd CLI, owned by the user with the Kubernetes Cluster Author role"
   type        = string
 }
 
 variable "ssh_public_key" {
-  description = "Chiave pubblica SSH iniettata su cluster CSE e VM di servizio"
+  description = "SSH public key injected into CSE clusters and service VMs"
   type        = string
 }
 
 variable "cse_version" {
-  description = "Versione di CSE installata nel VCD"
+  description = "CSE version installed in VCD"
   type        = string
   default     = "4.2.3"
 }
 
 # =====================================================================
-# Parametri dei due cluster Kubernetes
+# Parameters of the two Kubernetes clusters
 # =====================================================================
 variable "clusters" {
-  description = "Configurazione dei due cluster Kubernetes (nome rete subnet dedicata e dimensione nodi)"
+  description = "Configuration of the two Kubernetes clusters (dedicated subnet and node sizing)"
   type = map(object({
     network_cidr       = string
     control_plane_size = string
@@ -145,7 +145,7 @@ variable "clusters" {
 }
 
 # =====================================================================
-# IP statici delle VM di servizio (subnet servizi 192.168.10.0/24)
+# Static IPs of the service VMs (services subnet 192.168.10.0/24)
 # =====================================================================
 variable "services_network_cidr" {
   type    = string
@@ -153,7 +153,7 @@ variable "services_network_cidr" {
 }
 
 variable "vm_ips" {
-  description = "IP statici assegnati alle VM di servizio"
+  description = "Static IPs assigned to the service VMs"
   type        = map(string)
   default = {
     bastion    = "192.168.10.10"
@@ -166,10 +166,10 @@ variable "vm_ips" {
 }
 
 # =====================================================================
-# Porte esterne (DNAT sull'edge gateway)
+# External ports (DNAT on the edge gateway)
 # =====================================================================
 variable "external_ports" {
-  description = "Porte esterne esposte sull'IP pubblico (DNAT)"
+  description = "External ports exposed on the public IP (DNAT)"
   type        = map(number)
   default = {
     ssh_bastion = 2222
@@ -182,7 +182,7 @@ variable "external_ports" {
 }
 
 # =====================================================================
-# Credenziali applicative usate nel cloud-init delle VM
+# Application credentials used in the VM cloud-init
 # =====================================================================
 variable "db_admin_password" {
   type      = string
@@ -204,10 +204,10 @@ variable "opensearch_initial_password" {
   sensitive = true
 }
 
-# IP degli ingress dei due cluster (da compilare dopo la creazione dei
-# cluster e rilanciare apply per aggiornare la config di HAProxy)
+# IPs of the cluster ingress nodes (fill in after the clusters are
+# created and re-run apply to update the HAProxy configuration)
 variable "k8s_ingress_nodes" {
-  description = "Mappa cluster -> IP dei nodi worker usati da HAProxy come backend NodePort"
+  description = "Map of cluster -> worker node IPs used by HAProxy as NodePort backends"
   type        = map(list(string))
   default = {
     dev  = ["192.168.20.10"]
@@ -216,20 +216,20 @@ variable "k8s_ingress_nodes" {
 }
 
 # =====================================================================
-# VM di servizio (catalogo e template Ubuntu con cloud-init)
+# Service VMs (catalog and Ubuntu cloud-init template)
 # =====================================================================
 variable "vm_catalog_name" {
-  description = "Catalogo del tenant con il template Ubuntu per le VM di servizio"
+  description = "Tenant catalog containing the Ubuntu template for service VMs"
   type        = string
 }
 
 variable "vm_template_name" {
-  description = "Nome del template OVA Ubuntu (es. 'ubuntu-2404-cloudinit')"
+  description = "Ubuntu OVA template name (e.g. 'ubuntu-2404-cloudinit')"
   type        = string
 }
 
 variable "vm_sizing" {
-  description = "Dimensioni (cpu / RAM MB / disco GB) delle VM di servizio"
+  description = "Service VM sizes (CPU / RAM MB / disk GB)"
   type = map(object({
     cpu  = number
     mem  = number

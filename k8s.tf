@@ -1,13 +1,13 @@
 # =====================================================================
-# Due cluster Kubernetes (CSE / TKGm) gestiti nativamente dal provider
-# VMware Cloud Director >= 3.14.1 con CSE 4.2.x
+# Two Kubernetes clusters (CSE / TKGm) managed natively by the
+# VMware Cloud Director provider >= 3.14.1 with CSE 4.2.x
 #
-# NOTA: api_token_file deve puntare a un file di API token generato con
-# vcd_api_token per un utente del tenant con ruolo "Kubernetes Cluster
-# Author". Per CSE 4.2.2+ NON usare il token dell'admin di sistema.
+# NOTE: api_token_file must point to an API token file generated with
+# vcd_api_token for a tenant user with the "Kubernetes Cluster Author"
+# role. For CSE 4.2.2+ do NOT use the system administrator token.
 # =====================================================================
 locals {
-  # CIDR pods/services distinti per i due cluster (niente sovrapposizioni)
+  # Distinct pods/services CIDRs per cluster (no overlaps)
   cluster_cidrs = {
     dev = {
       pods     = "100.96.0.0/12"

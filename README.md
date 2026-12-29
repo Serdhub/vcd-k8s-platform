@@ -1,92 +1,92 @@
-# Platform Kubernetes su VMware Cloud Director (tenant)
+# Kubernetes platform on VMware Cloud Director (tenant)
 
-Stack Terraform per un tenant VCD con **due cluster Kubernetes** (CSE 4.2.x / TKGm),
-rete NSX-T con **NAT e firewall**, **bastion host**, **HAProxy**, **monitoring**,
-**database**, **logging** e **CI/CD**.
+Terraform stack for a VCD tenant with **two Kubernetes clusters** (CSE 4.2.x / TKGm),
+NSX-T networking with **NAT and firewall**, a **bastion host**, **HAProxy**,
+**monitoring**, **database**, **logging** and **CI/CD**.
 
-## Architettura
+## Architecture
 
 ```
 Internet
    |
-[ Edge Gateway NSX-T ]  SNAT / DNAT / Firewall
+[ NSX-T Edge Gateway ]  SNAT / DNAT / Firewall
    |
    +-- net-services (192.168.10.0/24)
    |     bastion .10 | haproxy .11 | monitoring .12
    |     database .13 | logging .14 | cicd .15
    |
-   +-- net-k8s-dev  (192.168.20.0/24)  -> cluster "dev"
-   +-- net-k8s-prod (192.168.30.0/24)  -> cluster "prod"
+   +-- net-k8s-dev  (192.168.20.0/24)  -> "dev" cluster
+   +-- net-k8s-prod (192.168.30.0/24)  -> "prod" cluster
 ```
 
-## Prerequisiti
+## Prerequisites
 
-1. **CSE 4.2.x installato** nel VCD (server CSE, catalogo TKGm con OVA, VM sizing
-   policy `TKG small` / `TKG medium`).
-2. Un utente del tenant con ruolo **Kubernetes Cluster Author** e relativo
-   **API token** (`vcd_api_token` o CLI `vcd`). Per CSE 4.2.2+ NON usare
-   l'admin di sistema.
-3. Edge gateway NSX-T esistente nel VDC con almeno un IP esterno utilizzabile
-   (`edge_public_ip`).
-4. Catalogo tenant con un template **Ubuntu + cloud-init** per le VM di servizio.
+1. **CSE 4.2.x installed** in VCD (CSE server, TKGm catalog with OVA, VM sizing
+   policies `TKG small` / `TKG medium`).
+2. A tenant user with the **Kubernetes Cluster Author** role and its
+   **API token** (`vcd_api_token` or `vcd` CLI). For CSE 4.2.2+ do NOT use
+   the system administrator.
+3. An existing NSX-T edge gateway in the VDC with at least one usable external
+   IP (`edge_public_ip`).
+4. A tenant catalog with an **Ubuntu + cloud-init** template for service VMs.
 5. Terraform >= 1.6.
 
-## Uso
+## Usage
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
-# compilare i valori...
+# fill in the values...
 
 terraform init
 terraform plan
 terraform apply
 ```
 
-Recuperare i kubeconfig:
+Retrieve the kubeconfigs:
 
 ```bash
 terraform output -json kubeconfig > kubeconfigs.json
 ```
 
-## Fasi di apply
+## Apply phases
 
-1. **Primo apply**: crea reti, DHCP, IP set, security group, firewall, NAT,
-   vApp e VM di servizio, poi i due cluster CSE.
-2. Dopo il provisioning dei cluster, recuperare gli IP dei nodi worker e
-   aggiornare `k8s_ingress_nodes`, quindi rilanciare `terraform apply` per
-   rigenerare la configurazione di HAProxy.
-3. Da bastion: installare i workload nei cluster (ingress controller con
-   NodePort 30080/30443, `kube-prometheus-stack`, Fluent Bit verso
-   OpenSearch, runner GitLab, ecc.).
+1. **First apply**: creates networks, DHCP, IP sets, security group, firewall,
+   NAT, the vApp and the service VMs, then the two CSE clusters.
+2. After the clusters are provisioned, retrieve the worker node IPs and
+   update `k8s_ingress_nodes`, then run `terraform apply` again to regenerate
+   the HAProxy configuration.
+3. From the bastion: install the workloads in the clusters (ingress controller
+   with NodePort 30080/30443, `kube-prometheus-stack`, Fluent Bit shipping to
+   OpenSearch, GitLab runners, etc.).
 
-## Componenti
+## Components
 
-| Componente | Dove                         | Note                                     |
-|------------|------------------------------|------------------------------------------|
-| 2x K8s CSE | `net-k8s-dev`, `net-k8s-prod` | `vcd_cse_kubernetes_cluster`            |
-| Bastion    | `net-services`               | SSH solo da `admin_cidrs` (DNAT 2222)    |
-| HAProxy    | `net-services`               | DNAT 80/443 -> NodePort 30080/30443      |
-| Monitoring | `net-services`               | Prometheus + Grafana (DNAT 8443)         |
-| Database   | `net-services`               | PostgreSQL 16 (5432, solo K8s + bastion) |
-| Logging    | `net-services`               | OpenSearch + Dashboards (DNAT 8444)      |
-| CI/CD      | `net-services`               | GitLab CE (DNAT 8445, solo admin)        |
+| Component  | Where                        | Notes                                     |
+|------------|------------------------------|-------------------------------------------|
+| 2x K8s CSE | `net-k8s-dev`, `net-k8s-prod` | `vcd_cse_kubernetes_cluster`             |
+| Bastion    | `net-services`               | SSH only from `admin_cidrs` (DNAT 2222)   |
+| HAProxy    | `net-services`               | DNAT 80/443 -> NodePort 30080/30443       |
+| Monitoring | `net-services`               | Prometheus + Grafana (DNAT 8443)          |
+| Database   | `net-services`               | PostgreSQL 16 (5432, K8s + bastion only)  |
+| Logging    | `net-services`               | OpenSearch + Dashboards (DNAT 8444)       |
+| CI/CD      | `net-services`               | GitLab CE (DNAT 8445, admins only)        |
 
-## Sicurezza
+## Security
 
-- Default deny con log sull'edge gateway; regole ALLOW minime e mirate.
-- Interfacce operative (Grafana/Kibana/GitLab) raggiungibili solo da `admin_cidrs`.
-- Segreti passati via variabili sensibili: in produzione usare TF_VAR_* da
-  Vault o altro gestore segreti, non `terraform.tfvars` committato.
-- Abilitare HTTPS reale sui NodePort (cert-manager) e TLS su OpenSearch
-  (qui disabilitato per semplicità PoC).
+- Default deny with logging on the edge gateway; minimal, targeted ALLOW rules.
+- Operational UIs (Grafana/Kibana/GitLab) reachable only from `admin_cidrs`.
+- Secrets passed via sensitive variables: in production use TF_VAR_* from
+  Vault or another secret manager, never commit `terraform.tfvars`.
+- Enable real HTTPS on the NodePorts (cert-manager) and TLS on OpenSearch
+  (disabled here for PoC simplicity).
 
-## Note di adattamento
+## Adaptation notes
 
-- I nomi dei profili porta di sistema (`SSH`, `HTTP`, `HTTPS`, `DNS`, `NTP`),
-  le sizing policy e il nome dell'OVA TKG vanno allineati al proprio VCD.
-- Il blocco `dhcp_server { mode = "EDGE" }` richiede provider 3.10+ e VCD
-  10.4+: verificare la versione e la modalità supportata dal proprio ambiente.
-- Le VM di servizio usano IP statici (MANUAL); modificare `vm_ips` se la
-  subnet dei servizi cambia.
-- Le chiavi della mappa `clusters` sono `dev` e `prod`: se si aggiungono
-  chiavi, estendere anche `locals.cluster_cidrs` in `k8s.tf`.
+- System app port profile names (`SSH`, `HTTP`, `HTTPS`, `DNS`, `NTP`),
+  sizing policy names and the TKG OVA name must be aligned with your VCD.
+- The `dhcp_server { mode = "EDGE" }` block requires provider 3.10+ and VCD
+  10.4+: verify the version and the mode supported by your environment.
+- Service VMs use static IPs (MANUAL); update `vm_ips` if the services
+  subnet changes.
+- The `clusters` map keys are `dev` and `prod`: if you add keys, also extend
+  `locals.cluster_cidrs` in `k8s.tf`.

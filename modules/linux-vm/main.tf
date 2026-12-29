@@ -1,3 +1,6 @@
+# =====================================================================
+# Reusable Ubuntu VM module (vApp network + VM with cloud-init)
+# =====================================================================
 variable "org_name" {
   type = string
 }
@@ -32,7 +35,7 @@ variable "catalog_name" {
 }
 
 variable "template_name" {
-  description = "Template OVA (es. Ubuntu 22.04/24.04 con cloud-init)"
+  description = "OVA template (e.g. Ubuntu 22.04/24.04 with cloud-init)"
   type        = string
 }
 
@@ -56,14 +59,14 @@ variable "ssh_public_key" {
 }
 
 variable "user_data" {
-  description = "Cloud-init user-data (già renderizzato)"
+  description = "Cloud-init user-data (already rendered)"
   type        = string
 }
 
 resource "vcd_vapp_org_network" "net" {
-  org             = var.org_name
-  vdc             = var.vdc_name
-  vapp_id         = var.vapp_id
+  org              = var.org_name
+  vdc              = var.vdc_name
+  vapp_id          = var.vapp_id
   org_network_name = var.network_name
 }
 
@@ -77,16 +80,16 @@ resource "vcd_vapp_vm" "vm" {
   catalog_name  = var.catalog_name
   template_name = var.template_name
 
-  cpus          = var.cpu
-  memory        = var.memory_mb
-  cpu_hot_add_enabled  = true
+  cpus                   = var.cpu
+  memory                 = var.memory_mb
+  cpu_hot_add_enabled    = true
   memory_hot_add_enabled = true
 
   override_template_disk {
-    bus_type       = "SCSI"
-    size_in_mb     = var.disk_size_gb * 1024
-    bus_number     = 0
-    unit_number    = 0
+    bus_type    = "SCSI"
+    size_in_mb  = var.disk_size_gb * 1024
+    bus_number  = 0
+    unit_number = 0
   }
 
   network {
